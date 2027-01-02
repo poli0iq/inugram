@@ -27,11 +27,7 @@ on:
       - '.github/**'
       - '!.github/workflows/build.yml'
   push:
-    branches: [main, next]
-    paths-ignore:
-      - '**.md'
-      - '.github/**'
-      - '!.github/workflows/build.yml'
+    branches: ['bench/*']
   workflow_dispatch:
 
 concurrency:
@@ -53,8 +49,6 @@ jobs:
         include:
           - variant: full
             worktree: worktree
-          - variant: pluginless
-            worktree: worktree-pluginless
     outputs:
       apk-full-name: ${{ steps.info.outputs.apk-full-name }}
       apk-pluginless-name: ${{ steps.info.outputs.apk-pluginless-name }}
@@ -211,7 +205,10 @@ jobs:
           CCACHE_COMPILERCHECK: content
           CCACHE_SLOPPINESS: time_macros,file_macro,include_file_mtime,include_file_ctime,locale,system_headers
           CCACHE_BASEDIR: ${{ github.workspace }}/${{ matrix.worktree }}
-        run: ./gradlew --no-daemon :TMessagesProj_App:assembleRelease
+        # a cold ccache compile next to the kotlin and r8 heaps gets the runner killed
+        run: |
+          ./gradlew --no-daemon :TMessagesProj:externalNativeBuildRelease
+          ./gradlew --no-daemon :TMessagesProj_App:assembleRelease
 
       - name: show ccache stats
         if: always()
